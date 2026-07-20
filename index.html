@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Analisis Spasial Daerah Aliran Sungai (DAS) terhadap Potensi Banjir di Kota Sorong — Web GIS Interaktif">
+  <title>Analisis Spasial DAS — Potensi Banjir Kota Sorong</title>
+
+  <!-- Bootstrap 5 (structural grid only, visuals overridden) -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <!-- Fonts: Space Grotesk (display), Inter (body), JetBrains Mono (data) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
+  <!-- Lucide Icons (thin-line) -->
+  <script src="https://unpkg.com/lucide@0.344.0/dist/umd/lucide.min.js"></script>
+
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- ===== SPLASH SCREEN ===== -->
+  <div id="splashScreen" class="splash-screen" onclick="this.classList.add('hidden'); setTimeout(() => this.style.display='none', 500);">
+    <h1 class="splash-title">Peta Interaktif Potensi Banjir <br><span class="splash-title-thin">DAS Kota Sorong</span></h1>
+    <p class="splash-desc">
+      Platform Web GIS interaktif untuk memetakan dan menganalisis daerah rawan banjir di wilayah Daerah Aliran Sungai Kota Sorong. <br><br>
+      <span class="splash-hint">(Klik di mana saja untuk mulai mengeksplorasi peta)</span>
+    </p>
+  </div>
+
+  <!-- ===== TOP BAR (56px) ===== -->
+  <header class="topbar" id="topbar">
+    <div class="topbar-left">
+      <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+        <i data-lucide="panel-left" class="icon"></i>
+      </button>
+      <h1 class="topbar-title" onclick="toggleAboutPanel()" style="cursor: pointer; display: flex; align-items: center; gap: 8px; transition: opacity 0.2s;" onmouseover="this.style.opacity=0.8" onmouseout="this.style.opacity=1">
+        Peta Interaktif Potensi Banjir <span class="topbar-title-thin">— Kota Sorong</span>
+        <i data-lucide="info" class="icon" style="width: 18px; height: 18px; color: var(--accent-soft);"></i>
+      </h1>
+    </div>
+    <div class="topbar-right">
+      <div class="search-box" style="display: none;" id="searchBox">
+        <!-- Search is removed -->
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== ABOUT PANEL (Slidedown) ===== -->
+  <div id="aboutPanel" class="about-panel">
+    <div class="about-panel-inner">
+      <div class="about-header">
+        <i data-lucide="info" class="about-header-icon"></i>
+        <h2>Tentang Platform Web GIS</h2>
+      </div>
+      
+      <div class="about-content">
+        <div class="about-text">
+          <p>
+            Website ini merupakan platform Sistem Informasi Geografis (SIG) interaktif yang dirancang untuk memetakan dan menganalisis tingkat kerawanan banjir di wilayah Daerah Aliran Sungai (DAS) Kota Sorong secara presisi.
+          </p>
+          <div class="about-features">
+            <div class="feature-item">
+              <i data-lucide="map" class="feature-icon text-blue"></i>
+              <span>Pemetaan DAS Akurat</span>
+            </div>
+            <div class="feature-item">
+              <i data-lucide="layers" class="feature-icon text-purple"></i>
+              <span>Klasifikasi Spasial Banjir</span>
+            </div>
+            <div class="feature-item">
+              <i data-lucide="bar-chart-2" class="feature-icon text-green"></i>
+              <span>Kalkulasi Luasan Real-time</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="about-legend-box">
+          <h3>Klasifikasi Tingkat Kerawanan</h3>
+          <ul class="about-legend-list">
+            <li><span class="legend-dot" style="background:#ef4444; box-shadow: 0 0 10px rgba(239, 68, 68, 0.6);"></span> <strong>Tinggi:</strong> Sangat rentan terhadap genangan.</li>
+            <li><span class="legend-dot" style="background:#eab308; box-shadow: 0 0 10px rgba(234, 179, 8, 0.6);"></span> <strong>Sedang:</strong> Potensi genangan menengah.</li>
+            <li><span class="legend-dot" style="background:#22c55e; box-shadow: 0 0 10px rgba(34, 197, 94, 0.6);"></span> <strong>Rendah:</strong> Area relatif aman dari banjir.</li>
+          </ul>
+        </div>
+      </div>
+      
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 1.25rem; margin-top: 1rem;">
+        <button class="about-close-btn" onclick="toggleAboutPanel()">
+          <span>Mulai Eksplorasi</span>
+          <i data-lucide="arrow-right"></i>
+        </button>
+        <div style="font-size: 0.9rem; color: #94a3b8; letter-spacing: 0.05em; text-transform: uppercase;">
+          Disusun oleh <strong style="color: #60a5fa; font-weight: 600;">Kelompok 8B</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== LAYOUT SHELL ===== -->
+  <div class="app-layout">
+
+    <!-- LEFT SIDEBAR (280px) -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-inner">
+
+        <!-- Basemap Selector -->
+        <section class="sidebar-section">
+          <h2 class="sidebar-heading">Basemap</h2>
+          <div class="basemap-list" id="basemapList">
+            <!-- Populated by layers.js -->
+          </div>
+        </section>
+
+        <!-- Layer Toggles -->
+        <section class="sidebar-section">
+          <h2 class="sidebar-heading">Layer</h2>
+          <div class="layer-list" id="layerList">
+            <!-- Populated by layers.js -->
+          </div>
+        </section>
+
+        <!-- Filter -->
+        <section class="sidebar-section">
+          <h2 class="sidebar-heading">Filter</h2>
+          <div class="filter-group">
+            <label class="filter-label" for="filterWilayah">Pilih Kecamatan (Navigasi)</label>
+            <select class="filter-select" id="filterWilayah">
+              <option value="">— Semua Kecamatan —</option>
+              <!-- Populated by filter.js -->
+            </select>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label" for="filterPotensi">Tingkat Potensi Banjir</label>
+            <select class="filter-select" id="filterPotensi">
+              <option value="">— Semua Tingkat —</option>
+              <option value="Tinggi">Tinggi</option>
+              <option value="Sedang">Sedang</option>
+              <option value="Rendah">Rendah</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- Legend -->
+        <section class="sidebar-section">
+          <h2 class="sidebar-heading">Klasifikasi Banjir</h2>
+          <div class="legend-gauge">
+            <div class="gauge-bar"></div>
+            <div class="gauge-labels">
+              <span class="gauge-label gauge-label-tinggi">Tinggi</span>
+              <span class="gauge-label gauge-label-sedang">Sedang</span>
+              <span class="gauge-label gauge-label-rendah">Rendah</span>
+            </div>
+          </div>
+          <div class="legend-extra">
+            <div class="legend-row">
+              <span class="legend-swatch legend-swatch-das"></span>
+              <span class="legend-label">Daerah Aliran Sungai</span>
+            </div>
+            <div class="legend-row">
+              <span class="legend-swatch legend-swatch-sungai"></span>
+              <span class="legend-label">Jaringan Sungai</span>
+            </div>
+            <div class="legend-row">
+              <span class="legend-swatch legend-swatch-batas"></span>
+              <span class="legend-label">Batas Administrasi</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Stats (Moved here from map) -->
+        <section class="sidebar-section" id="statsCard" style="background: var(--surface-raised); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-top: 10px;">
+          <h2 class="sidebar-heading" style="margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 8px;">Distribusi Potensi Banjir</h2>
+          <div id="statsCardBody">
+            <!-- Populated by stats.js -->
+          </div>
+        </section>
+
+      </div>
+    </aside>
+
+    <!-- MAP -->
+    <main class="map-container">
+      <div id="map"></div>
+
+    </main>
+
+  </div>
+
+  <!-- ===== MOBILE BOTTOM SHEET ===== -->
+  <div class="bottom-sheet-overlay" id="bottomSheetOverlay"></div>
+  <div class="bottom-sheet" id="bottomSheet">
+    <div class="bottom-sheet-handle"></div>
+    <div class="bottom-sheet-content" id="bottomSheetContent">
+      <!-- Sidebar content cloned here on mobile -->
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
+  <script>
+    function toggleAboutPanel() {
+      const panel = document.getElementById('aboutPanel');
+      panel.classList.toggle('open');
+    }
+  </script>
+  <script src="js/map.js"></script>
+  <script src="js/layers.js"></script>
+  <script src="js/filter.js"></script>
+  <script src="js/stats.js"></script>
+</body>
+</html>
